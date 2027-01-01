@@ -1100,6 +1100,7 @@ static bool g_portable_mode = false;
 #endif
 #ifdef __APPLE__
 #include <CoreFoundation/CoreFoundation.h>
+#include <pthread/qos.h>
 #endif
 #ifndef _WIN32
 #include <sys/ioctl.h>
@@ -1857,7 +1858,19 @@ void setpriority(const int prio)
 		}
 	}
 #else
-	(void)prio;
+	// macOS: SDL's priority path is unreliable (see above), so set the calling
+	// thread's Quality-of-Service class directly. In Amiberry's JIT mode the
+	// emulation runs on this (main) thread, so USER_INTERACTIVE keeps it on the
+	// fastest performance cores and out of App Nap throttling. (M6 optimisation.)
+	qos_class_t qos;
+	switch (prio)
+	{
+	case 2:  qos = QOS_CLASS_USER_INTERACTIVE; break;
+	case 1:  qos = QOS_CLASS_USER_INITIATED;   break;
+	case 0:  qos = QOS_CLASS_UTILITY;          break;
+	default: qos = QOS_CLASS_USER_INITIATED;   break;
+	}
+	pthread_set_qos_class_self_np(qos, 0);
 #endif
 }
 

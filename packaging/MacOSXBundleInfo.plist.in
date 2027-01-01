@@ -22,6 +22,10 @@
         <string>APPL</string>
         <key>NSHighResolutionCapable</key>
         <true/>
+        <!-- M6 optimisation: keep the emulation thread at full speed; App Nap
+             would throttle it whenever macOS thinks the app is idle. -->
+        <key>NSAppSleepDisabled</key>
+        <true/>
         <key>NSCameraUsageDescription</key>
         <string>Amiberry uses the camera when it is selected as a genlock capture source.</string>
         <key>NSMicrophoneUsageDescription</key>

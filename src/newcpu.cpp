@@ -26,6 +26,9 @@
 #include "memory.h"
 #include "custom.h"
 #include "newcpu.h"
+#ifdef __APPLE__
+#include <pthread/qos.h>
+#endif
 #include "cpummu.h"
 #include "cpummu030.h"
 #include "cputbl.h"
@@ -7012,6 +7015,12 @@ static inline void cpu_thread_flush_resume()
 static int cpu_thread_entry(void *)
 {
 	cpu_worker = true;
+#ifdef __APPLE__
+	// Keep the JIT worker thread on the fastest performance cores at top QoS;
+	// macOS otherwise schedules default threads onto efficiency cores and may
+	// App-Nap them, halving emulated throughput. (M6 optimisation.)
+	pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
+#endif
 	fpu_apply_host_mode();
 	__atomic_store_n(&cpu_thread_active, 1, __ATOMIC_RELEASE);
 	cpu_thread_inten_resync();
